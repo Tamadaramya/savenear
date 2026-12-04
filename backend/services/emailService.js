@@ -4,6 +4,8 @@ import EmailOutbox from '../models/EmailOutbox.js';
 const MAX_ATTEMPTS = 8;
 const LOCK_TIMEOUT_MS = 10 * 60 * 1000;
 
+const brevoApiKey = () => process.env.BREVO_API_KEY?.trim() || null;
+
 function smtpSettings() {
   const user = process.env.SMTP_EMAIL || process.env.SMTP_USER || process.env.EMAIL_FROM;
   const password = process.env.SMTP_PASSWORD || process.env.SMTP_PASS || process.env.SMTP;
@@ -18,7 +20,22 @@ function smtpSettings() {
   };
 }
 
-export const emailConfigured = () => Boolean(smtpSettings());
+function brevoSender() {
+  const value = process.env.EMAIL_FROM?.trim();
+  if (!value) return null;
+  const formatted = /^(.*?)\s*<([^<>]+)>$/.exec(value);
+  const sender = formatted
+    ? { name: formatted[1].trim().replace(/^["']|["']$/g, '') || 'SaveNear', email: formatted[2].trim() }
+    : { name: 'SaveNear', email: value };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender.email)) return null;
+  return sender;
+}
+
+export const emailConfigured = () => (
+  brevoApiKey()
+    ? Boolean(brevoSender())
+    : Boolean(smtpSettings())
+);
 
 export const appUrl = (path) => {
   const base = (process.env.FRONTEND_URL || process.env.CLIENT_URL?.split(',')[0] || 'http://localhost:5173').trim();
@@ -45,7 +62,7 @@ export async function queueEmail({ to, subject, html, text, idempotencyKey }) {
   }
 }
 
-async function deliver(email, transporter, from) {
+async function deliverSmtp(email, transporter, from) {
   await transporter.sendMail({
     from,
     to: email.to,
@@ -55,19 +72,45 @@ async function deliver(email, transporter, from) {
   });
 }
 
-export async function processEmailOutbox(batchSize = 25, now = new Date()) {
-  const settings = smtpSettings();
-  if (!settings) return 0;
-  const transporter = nodemailer.createTransport({
-    host: settings.host,
-    port: settings.port,
-    secure: settings.secure,
-    auth: { user: settings.user, pass: settings.password },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
+export async function deliverWithBrevo(email, apiKey, sender) {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: email.to }],
+      subject: email.subject,
+      htmlContent: email.html,
+      textContent: email.text,
+    }),
   });
-  const from = process.env.EMAIL_FROM || settings.user;
+  if (!response.ok) {
+    const details = (await response.text()).slice(0, 500);
+    throw new Error(`Brevo API request failed (${response.status}): ${details || response.statusText}`);
+  }
+}
+
+export async function processEmailOutbox(batchSize = 25, now = new Date()) {
+  const apiKey = brevoApiKey();
+  const sender = apiKey ? brevoSender() : null;
+  const settings = apiKey ? null : smtpSettings();
+  if ((apiKey && !sender) || (!apiKey && !settings)) return 0;
+  const transporter = settings
+    ? nodemailer.createTransport({
+      host: settings.host,
+      port: settings.port,
+      secure: settings.secure,
+      auth: { user: settings.user, pass: settings.password },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    })
+    : null;
+  const from = process.env.EMAIL_FROM || settings?.user;
   let processed = 0;
 
   try {
@@ -86,7 +129,8 @@ export async function processEmailOutbox(batchSize = 25, now = new Date()) {
       processed += 1;
 
       try {
-        await deliver(email, transporter, from);
+        if (apiKey) await deliverWithBrevo(email, apiKey, sender);
+        else await deliverSmtp(email, transporter, from);
         await EmailOutbox.updateOne(
           { _id: email._id, status: 'processing' },
           {
@@ -115,7 +159,7 @@ export async function processEmailOutbox(batchSize = 25, now = new Date()) {
       }
     }
   } finally {
-    transporter.close();
+    transporter?.close();
   }
 
   return processed;
@@ -123,7 +167,7 @@ export async function processEmailOutbox(batchSize = 25, now = new Date()) {
 
 export function startEmailOutboxJob(intervalMs = 5 * 1000) {
   if (!emailConfigured()) {
-    console.warn('Email delivery is disabled: set SMTP_EMAIL, SMTP_PASSWORD, and optionally EMAIL_FROM.');
+    console.warn('Email delivery is disabled: set BREVO_API_KEY and EMAIL_FROM, or configure SMTP credentials.');
   }
   let running = false;
   const run = async () => {

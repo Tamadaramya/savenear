@@ -11,7 +11,7 @@ import { reviewRules } from '../validators/reviewValidators.js';
 import { impactMetrics, impactPipeline } from '../services/impactService.js';
 import { pickupExpiry, PICKUP_HOLD_MS } from '../services/reservationService.js';
 import { effectiveNearbyRadiusKm } from '../utils/geo.js';
-import { escapeHtml } from '../services/emailService.js';
+import { deliverWithBrevo, escapeHtml } from '../services/emailService.js';
 import { assertCustomerCanPurchaseFromShop } from '../services/purchaseRules.js';
 import User from '../models/User.js';
 import Shop from '../models/Shop.js';
@@ -126,6 +126,49 @@ test('password reset endpoints validate email, six-digit OTP, and password rules
 
 test('email templates can escape user-provided HTML', () => {
   assert.equal(escapeHtml('<script>"&</script>'), '&lt;script&gt;&quot;&amp;&lt;/script&gt;');
+});
+
+test('Brevo email delivery uses the HTTPS API and reports provider errors', async () => {
+  const originalFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return { ok: true, status: 201, statusText: 'Created' };
+  };
+  try {
+    await deliverWithBrevo(
+      { to: 'buyer@example.com', subject: 'Code', html: '<p>123456</p>', text: '123456' },
+      'test-api-key',
+      { name: 'SaveNear', email: 'verified@example.com' }
+    );
+    assert.equal(request.url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(request.options.method, 'POST');
+    assert.equal(request.options.headers['api-key'], 'test-api-key');
+    assert.deepEqual(JSON.parse(request.options.body), {
+      sender: { name: 'SaveNear', email: 'verified@example.com' },
+      to: [{ email: 'buyer@example.com' }],
+      subject: 'Code',
+      htmlContent: '<p>123456</p>',
+      textContent: '123456',
+    });
+
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      text: async () => 'Invalid API key',
+    });
+    await assert.rejects(
+      deliverWithBrevo(
+        { to: 'buyer@example.com', subject: 'Code', html: '', text: '' },
+        'invalid-test-key',
+        { name: 'SaveNear', email: 'verified@example.com' }
+      ),
+      /Brevo API request failed \(401\): Invalid API key/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('nearby radius defaults to 20 km and cannot exceed the saved account radius', () => {
