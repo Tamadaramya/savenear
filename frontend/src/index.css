@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root { min-height: 100%; }
+  body { @apply bg-gray-50 font-sans text-gray-900 antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  button, a { touch-action: manipulation; }
+  input, select, textarea { font-size: 16px; } /* prevents iOS zoom on focus */
+}
+
+@layer components {
+  .safe-top { padding-top: env(safe-area-inset-top); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-primary { @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-700; }
+  .btn-secondary { @apply btn bg-white text-gray-800 ring-1 ring-gray-200 hover:bg-gray-50; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn-ghost { @apply btn px-3 text-brand-700 hover:bg-brand-50; }
+  .btn-icon { @apply inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm active:bg-brand-700 disabled:opacity-60; }
+  .card { @apply rounded-2xl bg-white shadow-sm ring-1 ring-gray-100; }
+  .input { @apply min-h-[44px] w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200; }
+  .input-error { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
+  .chip { @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-sm font-medium text-gray-700 ring-1 ring-gray-200; }
+  .chip-active { @apply bg-brand-600 text-white ring-brand-600; }
+  .skeleton { @apply animate-pulse rounded-xl bg-gray-200; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+.savenear-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.savenear-map-marker span {
+  font-size: 30px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+}

@@ -1,0 +1,10 @@
+{
+  "name": "SaveNear",
+  "short_name": "SaveNear",
+  "description": "Buy near-expiry products at big discounts from shops around you.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#16a34a",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
