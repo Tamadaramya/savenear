@@ -23,6 +23,7 @@ cd frontend
 npm install
 npm run dev                   # http://localhost:5173
 ```
+The Vite development proxy targets `http://localhost:5000` by default. To use another API during local development, set `VITE_DEV_API_PROXY_TARGET` in `frontend/.env`.
 Demo logins after seeding (password `Password123`):
 `customer@savenear.test`, `shop1@savenear.test`, `shop2@savenear.test`, `shop3@savenear.test`.
 The seed places shops around Nellore (14.4426, 79.9865) - edit `backend/utils/seed.js` for your city.
@@ -78,7 +79,7 @@ command wipes the database, including admin accounts; recreate the admin after s
 | SMTP_SECURE | Optional (SMTP fallback) | Set `true` for implicit TLS (normally port `465`; port `587` defaults to STARTTLS) |
 | APP_UTC_OFFSET | no | Timezone used to make an expiry date "end of that day" (default `+05:30`) |
 | PUBLIC_URL | no | Public API URL, used for locally stored upload links |
-| CLOUDINARY_* | no | Image hosting. **If empty, uploads are saved to `backend/uploads`** (fine for development) |
+| CLOUDINARY_* | no | Image hosting. If empty, uploads use local disk in development and are disabled in production |
 
 Frontend (`frontend/.env`): `VITE_API_URL` - `/api` by default; set to the full API URL if hosted separately.
 

@@ -1,10 +1,13 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const proxy = { target: 'https://savenear-backend.onrender.com' };
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const proxy = { target: env.VITE_DEV_API_PROXY_TARGET || 'http://localhost:5000' };
 
-export default defineConfig({
-  plugins: [react()],
-  server: { port: 5173, host: true, proxy: { '/api': proxy, '/uploads': proxy } },
-  build: { chunkSizeWarningLimit: 700 },
+  return {
+    plugins: [react()],
+    server: { port: 5173, host: true, proxy: { '/api': proxy, '/uploads': proxy } },
+    build: { chunkSizeWarningLimit: 700 },
+  };
 });

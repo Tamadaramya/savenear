@@ -75,8 +75,15 @@ export const changePassword = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select('+password');
   if (!(await user.comparePassword(req.body.currentPassword))) throw new ApiError(400, 'Current password is incorrect');
   user.password = req.body.newPassword;
+  user.tokenVersion += 1;
   await user.save();
-  res.json({ success: true, message: 'Password updated' });
+  res.json({
+    success: true,
+    message: 'Password updated',
+    token: signToken(user._id, user.tokenVersion),
+    user,
+    shop: await withShop(user),
+  });
 });
 
 export const requestPasswordReset = asyncHandler(async (req, res) => {

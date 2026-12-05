@@ -12,6 +12,7 @@ import { impactMetrics, impactPipeline } from '../services/impactService.js';
 import { pickupExpiry, PICKUP_HOLD_MS } from '../services/reservationService.js';
 import { effectiveNearbyRadiusKm } from '../utils/geo.js';
 import { deliverWithBrevo, escapeHtml } from '../services/emailService.js';
+import { saveImage } from '../services/imageService.js';
 import { requiresLocationForProductSearch } from '../controllers/productController.js';
 import { assertCustomerCanPurchaseFromShop } from '../services/purchaseRules.js';
 import User from '../models/User.js';
@@ -127,6 +128,24 @@ test('password reset endpoints validate email, six-digit OTP, and password rules
 
 test('email templates can escape user-provided HTML', () => {
   assert.equal(escapeHtml('<script>"&</script>'), '&lt;script&gt;&quot;&amp;&lt;/script&gt;');
+});
+
+test('production image uploads fail when persistent storage is not configured', async () => {
+  const keys = ['NODE_ENV', 'CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'];
+  const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  process.env.NODE_ENV = 'production';
+  keys.slice(1).forEach((key) => { delete process.env[key]; });
+  try {
+    await assert.rejects(
+      saveImage({ mimetype: 'image/png', buffer: Buffer.from('image') }, {}),
+      { status: 503, message: 'Image storage is not configured. Please contact support.' }
+    );
+  } finally {
+    keys.forEach((key) => {
+      if (original[key] === undefined) delete process.env[key];
+      else process.env[key] = original[key];
+    });
+  }
 });
 
 test('shop-specific product searches do not require customer location', () => {

@@ -20,7 +20,7 @@ if (process.env.NODE_ENV === 'production') {
     process.exit(1);
   }
   if (!cloudinaryConfigured()) {
-    console.warn('WARNING: Cloudinary is not configured. Uploads go to local disk and may be lost on redeploy.');
+    console.warn('WARNING: Cloudinary is not configured. Image uploads are disabled in production.');
   }
 }
 

@@ -3,13 +3,14 @@ import path from 'path';
 import crypto from 'crypto';
 import { v2 as cloudinary } from 'cloudinary';
 import { UPLOADS_DIR } from '../config/paths.js';
+import ApiError from '../utils/ApiError.js';
 
 export const cloudinaryConfigured = () =>
   Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
 
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 
-/** Saves an uploaded image (multer memory file) and returns its public URL. Cloudinary if configured, else local disk. */
+/** Saves an uploaded image (multer memory file) and returns its public URL. */
 export async function saveImage(file, req, folder = 'savenear') {
   if (!file) return null;
 
@@ -28,6 +29,10 @@ export async function saveImage(file, req, folder = 'savenear') {
         )
         .end(file.buffer);
     });
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new ApiError(503, 'Image storage is not configured. Please contact support.');
   }
 
   await fs.promises.mkdir(UPLOADS_DIR, { recursive: true });

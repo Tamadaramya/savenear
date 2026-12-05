@@ -18,7 +18,7 @@ import { orderApi } from '../services/endpoints.js';
 import { money } from '../utils/format.js';
 
 export default function Account() {
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser, logout, acceptSession } = useAuth();
   const { reset } = useCart();
   const { loc, openSheet } = useUserLocation();
   const toast = useToast();
@@ -68,7 +68,8 @@ export default function Account() {
   const changePw = async (e) => {
     e.preventDefault();
     try {
-      await authApi.changePassword(pw.values);
+      const session = await authApi.changePassword(pw.values);
+      acceptSession(session);
       pw.setValues({ currentPassword: '', newPassword: '' });
       pw.setErrors({});
       toast.success('Password changed');
