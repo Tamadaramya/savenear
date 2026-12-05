@@ -22,6 +22,9 @@ const SORTS = {
 };
 const num = (v) => (v === undefined || v === '' ? NaN : Number(v));
 
+export const requiresLocationForProductSearch = (query, hasGeo, hasPlaceSearch) =>
+  !hasGeo && !hasPlaceSearch && !mongoose.isValidObjectId(query.shopId);
+
 async function customerFilter(q) {
   const now = new Date();
   const filter = { status: 'available', quantity: { $gt: 0 }, expiryDate: { $gt: now } };
@@ -64,13 +67,14 @@ async function runCustomerQuery(q, user) {
   const query = { ...q };
   const page = Math.max(1, parseInt(query.page) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 12));
+  const hasShopId = mongoose.isValidObjectId(query.shopId);
   let lat = parseFloat(query.lat);
   let lng = parseFloat(query.lng);
   if (!validCoords(lat, lng) && user?.role === 'customer' && user.location?.coordinates) {
     [lng, lat] = user.location.coordinates;
   }
   const hasPlaceSearch = typeof query.location === 'string' && query.location.trim().length >= 3;
-  const hasGeo = validCoords(lat, lng) && !hasPlaceSearch;
+  const hasGeo = validCoords(lat, lng) && !hasPlaceSearch && !hasShopId;
   const radiusKm = effectiveNearbyRadiusKm(
     query.radius,
     user?.role === 'customer' ? user.nearbyRadiusKm : undefined
@@ -78,7 +82,7 @@ async function runCustomerQuery(q, user) {
   let sortKey = SORTS[query.sort] ? query.sort : hasGeo ? 'distance' : 'newest';
   if (sortKey === 'distance' && !hasGeo) sortKey = 'newest';
 
-  if (!hasGeo && !hasPlaceSearch) {
+  if (requiresLocationForProductSearch(query, hasGeo, hasPlaceSearch)) {
     return { success: true, products: [], pagination: { page, limit, total: 0, pages: 0 } };
   }
 

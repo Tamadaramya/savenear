@@ -12,6 +12,7 @@ import { impactMetrics, impactPipeline } from '../services/impactService.js';
 import { pickupExpiry, PICKUP_HOLD_MS } from '../services/reservationService.js';
 import { effectiveNearbyRadiusKm } from '../utils/geo.js';
 import { deliverWithBrevo, escapeHtml } from '../services/emailService.js';
+import { requiresLocationForProductSearch } from '../controllers/productController.js';
 import { assertCustomerCanPurchaseFromShop } from '../services/purchaseRules.js';
 import User from '../models/User.js';
 import Shop from '../models/Shop.js';
@@ -126,6 +127,12 @@ test('password reset endpoints validate email, six-digit OTP, and password rules
 
 test('email templates can escape user-provided HTML', () => {
   assert.equal(escapeHtml('<script>"&</script>'), '&lt;script&gt;&quot;&amp;&lt;/script&gt;');
+});
+
+test('shop-specific product searches do not require customer location', () => {
+  const shopId = '507f1f77bcf86cd799439011';
+  assert.equal(requiresLocationForProductSearch({ shopId }, false, false), false);
+  assert.equal(requiresLocationForProductSearch({}, false, false), true);
 });
 
 test('Brevo email delivery uses the transactional API and reports provider errors', async () => {
