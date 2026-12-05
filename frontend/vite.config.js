@@ -1,9 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const proxy = { target: 'https://savenear-backend.onrender.com
-
-' };
+const proxy = { target: 'https://savenear-backend.onrender.com' };
 
 export default defineConfig({
   plugins: [react()],
