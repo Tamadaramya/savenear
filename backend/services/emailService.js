@@ -62,7 +62,7 @@ export async function queueEmail({ to, subject, html, text, idempotencyKey }) {
   }
 }
 
-async function deliverSmtp(email, transporter, from) {
+async function deliver(email, transporter, from) {
   await transporter.sendMail({
     from,
     to: email.to,
@@ -130,7 +130,7 @@ export async function processEmailOutbox(batchSize = 25, now = new Date()) {
 
       try {
         if (apiKey) await deliverWithBrevo(email, apiKey, sender);
-        else await deliverSmtp(email, transporter, from);
+        else await deliver(email, transporter, from);
         await EmailOutbox.updateOne(
           { _id: email._id, status: 'processing' },
           {

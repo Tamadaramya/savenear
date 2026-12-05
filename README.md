@@ -70,7 +70,7 @@ command wipes the database, including admin accounts; recreate the admin after s
 | CLIENT_URL | prod | Comma-separated frontend origins allowed by CORS |
 | FRONTEND_URL | Optional (email) | Public frontend origin used in email links (falls back to first `CLIENT_URL`, then localhost) |
 | BREVO_API_KEY | Optional (email) | Brevo transactional email API key; preferred on Render Free |
-| EMAIL_FROM | Optional (email) | Verified Brevo sender, such as `SaveNear <verified@example.com>`; required with `BREVO_API_KEY` |
+| EMAIL_FROM | Optional (email) | Verified sender, e.g. `SaveNear <verified@example.com>`; required with `BREVO_API_KEY` |
 | SMTP_EMAIL | Optional (SMTP fallback) | SMTP account email |
 | SMTP_PASSWORD | Optional (SMTP fallback) | SMTP/app password; `SMTP_PASS` and `SMTP` are also accepted |
 | SMTP_HOST | Optional (SMTP fallback) | SMTP server, default `smtp.gmail.com` |
@@ -105,9 +105,9 @@ Product list query params: `q, shop, location, category, minPrice, maxPrice, min
    - Env: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL=https://<your-service-url>`, `FRONTEND_URL=https://<your-service-url>`, `BREVO_API_KEY`, `EMAIL_FROM`, `CLOUDINARY_*`
 4. In production the API also serves the built React app, so one URL does everything. Health check path: `/api/health`.
 
-For Render Free, use Brevo's HTTPS transactional email API: create a Brevo account, verify a sender address, create an API key, then set `BREVO_API_KEY` and `EMAIL_FROM` on the backend service. The Free plan currently includes 300 emails per day; see [Brevo pricing](https://www.brevo.com/pricing/). Brevo's sender verification may accept a Gmail address, but authenticating a domain you own is recommended for deliverability. See [Brevo's transactional email API](https://developers.brevo.com/docs/send-a-transactional-email).
+For Render Free, use Brevo's HTTPS transactional email API rather than SMTP: create a Brevo API key with **Transactional email** permission, verify a sender address, and set `BREVO_API_KEY` and `EMAIL_FROM` on the backend service. Use a sender such as `SaveNear <verified@example.com>`. The code uses Brevo's transactional send endpoint for OTPs, not the campaign API. See [Brevo's transactional email API](https://developers.brevo.com/docs/send-a-transactional-email).
 
-SMTP remains supported for local development and hosts that allow outbound SMTP. For Gmail, use your Gmail address as `SMTP_EMAIL` and a Google App Password as `SMTP_PASSWORD` (not your regular Gmail password). Enable 2-Step Verification before creating an App Password. On Render Free, outbound SMTP ports `25`, `465`, and `587` are blocked, so use the Brevo API instead. Keep API keys and SMTP credentials only in backend environment settings, never frontend variables or source control. The email queue retries delivery and can be inspected in the `emailoutboxes` collection if a job reaches `failed`.
+SMTP remains available as a fallback for local development and hosts that allow outbound SMTP. For Gmail, use a Google App Password (not your regular Gmail password) and enable 2-Step Verification before creating it. When `BREVO_API_KEY` is set, the Brevo API is used; otherwise the backend uses SMTP if configured. Render Free blocks outbound SMTP ports `25`, `465`, and `587`, so SMTP is not suitable for production there. Keep all API and SMTP credentials only in backend environment settings, never in frontend variables or source control. The email queue retries delivery and can be inspected in the `emailoutboxes` collection if a job reaches `failed`.
 
 **Split deploy:** host `frontend` on Vercel/Netlify (build `npm run build`, output `dist`, add an SPA rewrite to `/index.html`), set `VITE_API_URL=https://<api-host>/api`, and put the frontend URL in the API's `CLIENT_URL`.
 

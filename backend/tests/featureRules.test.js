@@ -128,7 +128,7 @@ test('email templates can escape user-provided HTML', () => {
   assert.equal(escapeHtml('<script>"&</script>'), '&lt;script&gt;&quot;&amp;&lt;/script&gt;');
 });
 
-test('Brevo email delivery uses the HTTPS API and reports provider errors', async () => {
+test('Brevo email delivery uses the transactional API and reports provider errors', async () => {
   const originalFetch = globalThis.fetch;
   let request;
   globalThis.fetch = async (url, options) => {
